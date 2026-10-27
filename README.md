@@ -1,5 +1,5 @@
-[![CI](https://github.com/AppelJr/Sovereignty-AI-Gate_Sovereignty-AI-Studio/actions/workflows/ci.yml/badge.svg)](https://github.com/AppelJr/Sovereignty-AI-Gate_Sovereignty-AI-Studio/actions/workflows/ci.yml)
-Sovereignty AI Gate
+[![CI](https://github.com/AppelJr/Sovereignty-AI-Gate_Sovereignty-AI-Studio/actions/workflows/ci.yml/badge.svg)](https://github.com/AppelJr/Sovereignty-AI-Gate_Sovereignty-AI-Studio/actions/workflows/ci.yml) [![Pylint](https://github.com/AppelJr/Sovereignty-AI-Gate_Sovereignty-AI-Studio/actions/workflows/pylint.yml/badge.svg)](https://github.com/AppelJr/Sovereignty-AI-Gate_Sovereignty-AI-Studio/actions/workflows/pylint.yml)
+## Sovereignty AI Gate
 
 @claude @codex @copilot @grok @duckai @ChatGPT
 This is the main dedicated branch. All changes by Claude DuckAI Grok/Ara GPT/Codex Copilot must be made in their dedicated branch. Do not push directly to main. Create a Pull Request for review.
