@@ -2,14 +2,14 @@ name: iOS Sovereign Build (L6 GateOne + PQC)
 
 on:
   push:
-    branches: [ main, ara-hardened ]
+    branches: [main, ara-hardened]
   pull_request:
-    branches: [ main, ara-hardened ]
+    branches: [main, ara-hardened]
   workflow_dispatch:
 
 env:
   PYTHONPATH: .:./backend
-  GATEONE_VERIFIER_URL: ${{ secrets.GATEONE_VERIFIER_URL || 'http://localhost:9899/verify-attestation' }}
+  GATEONE_VERIFIER_URL: ${{ secrets.GATEONE_VERIFIER_URL }}
 
 permissions:
   contents: read
@@ -20,157 +20,192 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # =========================================================
-  # SOVEREIGN SECURITY PRE-CHECK (ML-DSA-87 + GateOne)
-  # =========================================================
   sovereign-security:
+    name: Sovereign security pre-check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.13'
+          python-version: "3.13"
 
-      - name: Install sovereign core + oqs
+      - name: Install Python dependencies
         run: |
-          pip install -r requirements.txt || true
-          pip install oqs
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install liboqs-python requests
 
-      - name: GateOne ML-DSA-87 Attestation (iOS Build Context)
+      - name: Generate and verify GateOne attestation
+        env:
+          BUILD_REF: ${{ github.sha }}
+          BUILD_RUN_ID: ${{ github.run_id }}
         run: |
-          python3 <<'PY'
-import json
-import time
-import os
-import requests
-from sovereign.pqc_signatures import MLDSASigner
+          python <<'PY'
+          import json
+          import os
+          import time
 
-PRIMARY = 'ML-DSA-87'
-FALLBACK = 'ML-DSA-65'
+          import oqs
+          import requests
 
-payload = {
-    'node_id': 'ios-build-${{ github.run_id }}',
-    'nonce': str(int(time.time())),
-    'timestamp': int(time.time()),
-    'build_ref': '${{ github.sha }}',
-    'l6_level': 'Environmental',
-    'platform': 'iOS'
-}
+          algorithm = "ML-DSA-87"
+          now = int(time.time())
+          payload = {
+              "node_id": f"ios-build-{os.environ['BUILD_RUN_ID']}",
+              "nonce": str(now),
+              "timestamp": now,
+              "build_ref": os.environ["BUILD_REF"],
+              "l6_level": "Environmental",
+              "platform": "iOS",
+          }
+          message = json.dumps(payload, sort_keys=True).encode()
 
-signer = MLDSASigner(algorithm=PRIMARY)
-pub, sec = signer.load_or_create_keypair()
-message = json.dumps(payload, sort_keys=True).encode()
-signature = signer.sign(message)
+          with oqs.Signature(algorithm) as signer:
+              public_key = signer.generate_keypair()
+              signature = signer.sign(message)
 
-token = {
-    'payload': payload,
-    'signature': signature.hex(),
-    'public_key': pub.hex(),
-    'algorithm': PRIMARY
-}
+          with oqs.Signature(algorithm) as verifier:
+              if not verifier.verify(message, signature, public_key):
+                  raise SystemExit("Local ML-DSA-87 attestation verification failed")
 
-print('iOS ML-DSA-87 attestation token generated')
-print(json.dumps(token, indent=2))
+          token = {
+              "payload": payload,
+              "signature": signature.hex(),
+              "public_key": public_key.hex(),
+              "algorithm": algorithm,
+          }
+          print("Local ML-DSA-87 attestation verification passed")
 
-verified = signer.verify(message, signature)
-print(f'Local verification: {verified}')
-assert verified is True
+          verifier_url = os.environ.get("GATEONE_VERIFIER_URL", "").strip()
+          if verifier_url:
+              response = requests.post(
+                  verifier_url,
+                  json={
+                      "attestation_token": json.dumps(token),
+                      "max_age_seconds": 300,
+                  },
+                  timeout=15,
+              )
+              response.raise_for_status()
+              print("GateOne response:", response.text)
+          else:
+              print("GateOne verifier URL not configured; remote verification skipped")
+          PY
 
-verifier_url = os.environ.get('GATEONE_VERIFIER_URL', '')
-if verifier_url and verifier_url.startswith('http'):
-    try:
-        r = requests.post(verifier_url, json={'attestation_token': json.dumps(token), 'max_age_seconds': 300}, timeout=10)
-        print('GateOne response:', r.json())
-    except Exception as e:
-        print('GateOne optional call:', e)
-PY
-
-  # =========================================================
-  # XCODEGEN + BUILD + PQC MANIFEST SIGNING
-  # =========================================================
   build:
+    name: Xcode build and PQC manifest
     needs: sovereign-security
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install liboqs-python
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Generate Xcode Project
+      - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Build iOS App
-        run: xcodebuild clean build -project EnterpriseAudioPlatform.xcodeproj -scheme StreamStudioApp -destination 'generic/platform=iOS'
-
-      - name: Create PQC-Backed Build Manifest
+      - name: Build iOS app
         run: |
-          python3 <<'PY'
-import json
-import time
-from sovereign.pqc_signatures import MLDSASigner
+          xcodebuild clean build \
+            -project EnterpriseAudioPlatform.xcodeproj \
+            -scheme StreamStudioApp \
+            -destination 'generic/platform=iOS'
 
-manifest = {
-    'build_id': '${{ github.run_id }}',
-    'commit': '${{ github.sha }}',
-    'timestamp': int(time.time()),
-    'app': 'StreamStudioApp',
-    'platform': 'iOS',
-    'l6_level': 'Environmental'
-}
+      - name: Create PQC-backed build manifest
+        env:
+          BUILD_REF: ${{ github.sha }}
+          BUILD_RUN_ID: ${{ github.run_id }}
+        run: |
+          python <<'PY'
+          import json
+          import os
+          import time
 
-signer = MLDSASigner(algorithm='ML-DSA-87')
-pub, sec = signer.load_or_create_keypair()
-message = json.dumps(manifest, sort_keys=True).encode()
-signature = signer.sign(message)
+          import oqs
 
-manifest['ml_dsa_87_signature'] = signature.hex()
-manifest['public_key'] = pub.hex()
+          algorithm = "ML-DSA-87"
+          manifest = {
+              "build_id": os.environ["BUILD_RUN_ID"],
+              "commit": os.environ["BUILD_REF"],
+              "timestamp": int(time.time()),
+              "app": "StreamStudioApp",
+              "platform": "iOS",
+              "l6_level": "Environmental",
+              "algorithm": algorithm,
+          }
+          message = json.dumps(manifest, sort_keys=True).encode()
 
-with open('ios-build-manifest.json', 'w') as f:
-    json.dump(manifest, f, indent=2)
+          with oqs.Signature(algorithm) as signer:
+              public_key = signer.generate_keypair()
+              signature = signer.sign(message)
 
-print('PQC-signed iOS build manifest created')
-PY
+          manifest["ml_dsa_87_signature"] = signature.hex()
+          manifest["public_key"] = public_key.hex()
 
-      - name: Upload PQC Manifest + Logs
+          with open("ios-build-manifest.json", "w", encoding="utf-8") as output:
+              json.dump(manifest, output, indent=2)
+
+          print("PQC-signed iOS build manifest created")
+          PY
+
+      - name: Upload manifest
         uses: actions/upload-artifact@v4
         with:
           name: ios-sovereign-build-artifacts
-          path: |
-            ios-build-manifest.json
-            *.log
+          path: ios-build-manifest.json
+          if-no-files-found: error
 
-  # =========================================================
-  # POST-BUILD VERIFICATION
-  # =========================================================
   verify:
+    name: Verify PQC manifest
     needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install liboqs-python
+
       - uses: actions/download-artifact@v4
         with:
           name: ios-sovereign-build-artifacts
 
-      - name: Verify PQC Manifest
+      - name: Verify manifest signature
         run: |
-          python3 <<'PY'
-import json
-from sovereign.pqc_signatures import MLDSASigner
+          python <<'PY'
+          import json
 
-with open('ios-build-manifest.json') as f:
-    manifest = json.load(f)
+          import oqs
 
-sig = bytes.fromhex(manifest.pop('ml_dsa_87_signature'))
-pub = bytes.fromhex(manifest.pop('public_key'))
+          with open("ios-build-manifest.json", encoding="utf-8") as source:
+              manifest = json.load(source)
 
-signer = MLDSASigner(algorithm='ML-DSA-87')
-message = json.dumps(manifest, sort_keys=True).encode()
+          signature = bytes.fromhex(manifest.pop("ml_dsa_87_signature"))
+          public_key = bytes.fromhex(manifest.pop("public_key"))
+          algorithm = manifest.pop("algorithm")
+          message = json.dumps(manifest, sort_keys=True).encode()
 
-if signer.verify(message, sig):
-    print('✅ PQC manifest verification PASSED (ML-DSA-87)')
-else:
-    print('❌ PQC manifest verification FAILED')
-    exit(1)
-PY
+          with oqs.Signature(algorithm) as verifier:
+              if not verifier.verify(message, signature, public_key):
+                  raise SystemExit("PQC manifest verification FAILED")
+
+          print(f"PQC manifest verification PASSED ({algorithm})")
+          PY
