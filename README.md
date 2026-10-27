@@ -1,19 +1,19 @@
 [![CI](https://github.com/AppelJr/Sovereignty-AI-Gate_Sovereignty-AI-Studio/actions/workflows/ci.yml/badge.svg)](https://github.com/AppelJr/Sovereignty-AI-Gate_Sovereignty-AI-Studio/actions/workflows/ci.yml)
 # Sovereignty AI Studio
 
-@claude @codex @copilot @grok
+@claude @codex @copilot @grok @ChatGPT @duckAi
 
 This is the main dedicated branch. All changes by Claude Grok/Ara GPT/Codex Copilot must be made in their dedicated branch. Do not push directly to main. Create a Pull Request for review.
 
 
 Sovereignty AI Studio is a self-hosted, offline-first AI control surface and
 supporting service stack. The primary user interface is the KODER dashboard in
-[`SGHv119.html`](SGHv119.html); Python and Node services provide local routing,
+[`DevAssist420SGHv119.html`](DevAssist420SGHv119.html); Python and Node services provide local routing,
 agent orchestration, and optional self-hosted integrations.
 
 ## What is included
 
-- **KODER dashboard:** a plain HTML, CSS, and JavaScript control surface.
+- **KODER dashboard:** a plain HTML, CSS, and JavaScript control surface on port `9898`.
 - **Python bridge:** local AI and orchestration services on port `9897`.
 - **Node bridge:** HTTP/API proxy on port `9899`.
 - **MCP server:** an offline JSON-RPC server over stdio with workspace-bounded
@@ -27,8 +27,8 @@ agent orchestration, and optional self-hosted integrations.
 
 Requirements:
 
-- Python 3.11 or later
-- Node.js 20 or later
+- Python 3.14 or later
+- Node.js 24 or later
 
 Install the checked-in runtime dependencies. This creates `.venv` and installs
 both Node workspaces; it does not create credentials, substitute a model, or
@@ -56,7 +56,7 @@ services:
 Open the dashboard at:
 
 ```text
-http://127.0.0.1:9898/SGHv119.html
+http://127.0.0.1:9898/DevAssist420SGHv119.html
 ```
 
 The launcher starts these loopback services:
@@ -127,7 +127,7 @@ are in [Offline runtime and transport policy](docs/OFFLINE_RUNTIME.md).
 ## Repository layout
 
 ```text
-SGHv119.html       KODER dashboard
+DevAssist420SGHv119.html       KODER dashboard
 START_SERVER.sh    Local three-service launcher
 bridge.py          Python local bridge
 node-bridge/       Node HTTP/API bridge
