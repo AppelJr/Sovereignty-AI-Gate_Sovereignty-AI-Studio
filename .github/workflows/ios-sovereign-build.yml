@@ -99,7 +99,8 @@ jobs:
         run: xcodegen generate
 
       - name: Build iOS App
-        run: xcodebuild clean build -project EnterpriseAudioPlatform.xcodeproj -scheme StreamStudioApp -destination 'generic/platform=iOS'
+        run: |
+          xcodebuild clean build -project EnterpriseAudioPlatform.xcodeproj -scheme StreamStudioApp -destination 'generic/platform=iOS'
 
       - name: Create PQC-Backed Build Manifest
         run: |
@@ -138,35 +139,35 @@ jobs:
             path: |
             ios-build-manifest.json
             *.log
-    # =========================================================
-    # POST-BUILD VERIFICATION
-    # =========================================================
+            # =========================================================
+            # POST-BUILD VERIFICATION
+            # =========================================================
           verify:
            needs: build
           runs-on: ubuntu-latest
           steps:
-         - uses: actions/checkout@v4
-         - uses: actions/download-artifact@v4
+          - uses: actions/checkout@v4
+          - uses: actions/download-artifact@v4
            with:
            name: ios-sovereign-build-artifacts
+           
+          - name: Verify PQC Manifest
+           run: |
+           python3 <<'PY'
+           import json
+           from sovereign.pqc_signatures import MLDSASigner
 
-         - name: Verify PQC Manifest
-    run: |
-      python3 <<'PY'
-      import json
-      from sovereign.pqc_signatures import MLDSASigner
+           with open('ios-build-manifest.json') as f:
+           manifest = json.load(f)
 
-      with open('ios-build-manifest.json') as f:
-      manifest = json.load(f)
+           sig = bytes.fromhex(manifest.pop('ml_dsa_87_signature'))
+           pub = bytes.fromhex(manifest.pop('public_key'))
 
-      sig = bytes.fromhex(manifest.pop('ml_dsa_87_signature'))
-      pub = bytes.fromhex(manifest.pop('public_key'))
-
-      signer = MLDSASigner(algorithm='ML-DSA-87')
-      message = json.dumps(manifest, sort_keys=True).encode()
-      if signer.verify(message, sig):
-      print('✅ PQC manifest verification PASSED (ML-DSA-87)')
-      else:
-      print('❌ PQC manifest verification FAILED')
-      exit(1)
-      PY
+           signer = MLDSASigner(algorithm='ML-DSA-87')
+           message = json.dumps(manifest, sort_keys=True).encode()
+           if signer.verify(message, sig):
+           print('✅ PQC manifest verification PASSED (ML-DSA-87)')
+           else:
+           print('❌ PQC manifest verification FAILED')
+           exit(1)
+           PY
