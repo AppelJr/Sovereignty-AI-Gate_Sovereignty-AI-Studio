@@ -2,9 +2,9 @@ name: Python CI
 on:
   workflow_dispatch:
   push:
-    branches: [ dev ]
+    branches: [main]
   pull_request:
-    branches: [ dev ]
+    branches: [main]
 concurrency:
   group: python-ci-${{ github.ref }}
   cancel-in-progress: true
@@ -29,7 +29,7 @@ jobs:
         run: pytest || true
       - name: Create PQC-Signed Test Manifest
         run: |
-        copilot/task-201665841-1123938722-648717a8-5ad9-4b10-a6a5-8e22a82d95b4
+         copilot/task-201665841-1123938722-648717a8-5ad9-4b10-a6a5-8e22a82d95b4
          python3 - <<'PY'
          import hashlib
          import hmac
