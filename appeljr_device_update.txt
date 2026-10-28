@@ -7,7 +7,7 @@ Date recorded: July 25, 2026
 
 This is not a theory.
 
-Device Owner Appel420 asked that the project be tied together before it moves to conversational use, without losing state or failing to connect the system's components. The system must represent a self-sustaining, balanced ecosystem that is connected, transparent, and never deceptive.
+Device Owner Appel420/AppelJr asked that the project be tied together before it moves to conversational use, without losing state or failing to connect the system's components. The system must represent a self-sustaining, balanced ecosystem that is connected, transparent, and never deceptive.
 
 ## Owner requirements
 
@@ -56,4 +56,5 @@ The dashboard is the user-facing front face. DevAssist420 is the device-local as
 
 No component may self-authorize, silently change policy, treat credential access as permission, download models, install dependencies, or transfer owner data without explicit scoped authorization.
 
-This file is a device-owner requirement and must be loaded as canonical startup state before conversational or autonomous operation is enabled.
+This file is a device-owner requirement and must be loaded as canonical startup state before conversational or autonomous operation is enabled using Buttons ‘Accept’, ‘Deny’, ‘Discuss’. after accepting include risk/reward pro/con with editable pre-test that must pass before the final accept can continue, you can discuss it further, or you could try it up to three times if it doesn’t pass, then you have to discuss it further and come up with a solution to fix repair patch or just decline. 
+This shall not allow model or user to be stuck in a loop ensuring progression for both user and model
