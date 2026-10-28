@@ -1,9 +1,10 @@
 # Device Owner Update
 
-Owner: Appel420
+Owner: Appel420/AppelJr
 Contact: appel420@tutamail.com
 
 Date recorded: July 25, 2026
+Date updated: October 27, 2026
 
 This is not a theory.
 
@@ -25,7 +26,7 @@ Device Owner Appel420/AppelJr asked that the project be tied together before it 
 ## Authority model
 
 ```text
-HUMAN OWNER
+HUMAN DEVICE OWNER
   ↓ explicit approval
 SCOPED CAPABILITY
   ↓
@@ -33,9 +34,11 @@ DEVASSIST420 LOCAL ROUTER
   ↓
 GOVERNANCE / COUNCIL / WATCHDOG
   ↓
+ENVELOPE / ORCHESTRATOR / LEDGER
+  ↓
 AUTHORIZED LOCAL OR EXTERNAL ADAPTER
   ↓
-LOCAL SCAR + PERSISTENT DEVICE STATE
+LOCAL SCAR + PERSISTENT DEVICE STATE + LOG RECOVERY 
 ```
 
 ## Fail-closed requirements
