@@ -43,7 +43,7 @@ jobs:
   # ── Python CVE audit ─────────────────────────────────────────────────────
   python-audit:
     name: Python — CVE audit (pip-audit)
-    runs-on: self-hosted linux
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
@@ -120,7 +120,7 @@ jobs:
   # ── Python outdated check ─────────────────────────────────────────────────
   python-outdated:
     name: Python — outdated packages
-    runs-on: self-hosted linux
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
@@ -233,7 +233,7 @@ jobs:
   # ── Sanitize requirements syntax ─────────────────────────────────────────
   requirements-lint:
     name: Lint requirements files
-    runs-on: self-hosted linux
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
