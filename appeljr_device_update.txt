@@ -1,13 +1,14 @@
 # Device Owner Update
 
-Owner: Appel420
+Owner: Appel420/AppelJr
 Contact: appel420@tutamail.com
 
 Date recorded: July 25, 2026
+Date updated: October 27, 2026
 
 This is not a theory.
 
-Device Owner Appel420 asked that the project be tied together before it moves to conversational use, without losing state or failing to connect the system's components. The system must represent a self-sustaining, balanced ecosystem that is connected, transparent, and never deceptive.
+Device Owner Appel420/AppelJr asked that the project be tied together before it moves to conversational use, without losing state or failing to connect the system's components. The system must represent a self-sustaining, balanced ecosystem that is connected, transparent, and never deceptive.
 
 ## Owner requirements
 
@@ -25,7 +26,7 @@ Device Owner Appel420 asked that the project be tied together before it moves to
 ## Authority model
 
 ```text
-HUMAN OWNER
+HUMAN DEVICE OWNER
   ↓ explicit approval
 SCOPED CAPABILITY
   ↓
@@ -33,9 +34,11 @@ DEVASSIST420 LOCAL ROUTER
   ↓
 GOVERNANCE / COUNCIL / WATCHDOG
   ↓
+ENVELOPE / ORCHESTRATOR / LEDGER
+  ↓
 AUTHORIZED LOCAL OR EXTERNAL ADAPTER
   ↓
-LOCAL SCAR + PERSISTENT DEVICE STATE
+LOCAL SCAR + PERSISTENT DEVICE STATE + LOG RECOVERY 
 ```
 
 ## Fail-closed requirements
@@ -56,4 +59,5 @@ The dashboard is the user-facing front face. DevAssist420 is the device-local as
 
 No component may self-authorize, silently change policy, treat credential access as permission, download models, install dependencies, or transfer owner data without explicit scoped authorization.
 
-This file is a device-owner requirement and must be loaded as canonical startup state before conversational or autonomous operation is enabled.
+This file is a device-owner requirement and must be loaded as canonical startup state before conversational or autonomous operation is enabled using Buttons ‘Accept’, ‘Deny’, ‘Discuss’. after accepting include risk/reward pro/con with editable pre-test that must pass before the final accept can continue, you can discuss it further, or you could try it up to three times if it doesn’t pass, then you have to discuss it further and come up with a solution to fix repair patch or just decline. 
+This shall not allow model or user to be stuck in a loop ensuring progression for both user and model
