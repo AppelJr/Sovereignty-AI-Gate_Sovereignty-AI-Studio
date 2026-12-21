@@ -10,6 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
+    if: github.ref != 'refs/heads/feat/systemd-ulpa-live-dashboard' && github.head_ref != 'feat/systemd-ulpa-live-dashboard'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

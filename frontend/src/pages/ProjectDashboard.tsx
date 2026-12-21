@@ -39,10 +39,12 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 const ProjectDashboard: React.FC<{ orgId?: number }> = ({ orgId: propOrgId }) => {
-  const [orgId] = useState(() => {
-    if (propOrgId) return propOrgId;
+  const [orgId] = useState<number | null>(() => {
+    if (Number.isSafeInteger(propOrgId) && (propOrgId as number) > 0) return propOrgId as number;
     const match = window.location.pathname.match(/\/organizations\/(\d+)/);
-    return match ? parseInt(match[1]) : 1;
+    if (!match) return null;
+    const parsed = Number.parseInt(match[1], 10);
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
   });
 
   const [projects, setProjects] = useState<OrgProject[]>([]);
@@ -53,11 +55,18 @@ const ProjectDashboard: React.FC<{ orgId?: number }> = ({ orgId: propOrgId }) =>
   const [creating, setCreating] = useState(false);
 
   const loadProjects = useCallback(async () => {
+    if (orgId === null) {
+      setProjects([]);
+      setError('Organization context is missing or invalid. Project data is not requested.');
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const data = await apiRequest<{ items: OrgProject[] }>(`/org/${orgId}/projects`);
       setProjects(data.items);
     } catch (err) {
+      setProjects([]);
       setError(err instanceof Error ? err.message : 'Failed to load projects');
     } finally {
       setLoading(false);
@@ -70,6 +79,10 @@ const ProjectDashboard: React.FC<{ orgId?: number }> = ({ orgId: propOrgId }) =>
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (orgId === null) {
+      setError('Organization context is missing or invalid. Project creation is disabled.');
+      return;
+    }
     setCreating(true);
     setError(null);
     try {
@@ -101,6 +114,7 @@ const ProjectDashboard: React.FC<{ orgId?: number }> = ({ orgId: propOrgId }) =>
           </div>
         </div>
         <button
+          disabled={orgId === null}
           onClick={() => setShowCreate(true)}
           className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
         >
@@ -178,8 +192,8 @@ const ProjectDashboard: React.FC<{ orgId?: number }> = ({ orgId: propOrgId }) =>
       ) : projects.length === 0 ? (
         <div className="text-center py-12 bg-white rounded-xl border border-dashed border-gray-300">
           <FolderIcon className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500">No projects yet</p>
-          <p className="text-sm text-gray-400 mt-1">Create your first project to get started</p>
+          <p className="text-gray-500">{error || orgId === null ? 'Project data unavailable' : 'No projects yet'}</p>
+          {!error && orgId !== null && <p className="text-sm text-gray-400 mt-1">Create your first project to get started</p>}
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

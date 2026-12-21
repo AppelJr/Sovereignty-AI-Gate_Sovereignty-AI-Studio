@@ -59,6 +59,8 @@ services:
       SOVEREIGN_ONNX_PATH: ${SOVEREIGN_ONNX_PATH:-/models/sovereign.onnx}
       SOVEREIGN_API_URL: http://node-bridge:9899/api/ai
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:9898}
+      SOVEREIGN_OWNER_USERNAME: ${SOVEREIGN_OWNER_USERNAME:-}
+      SOVEREIGN_OWNER_IDENTITY: ${SOVEREIGN_OWNER_IDENTITY:-}
       LOG_DIR: /app/logs
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
@@ -91,6 +93,10 @@ services:
       SOVEREIGN_API_URL: http://backend:8002/api/ai
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
       RATE_LIMIT_RPM: ${RATE_LIMIT_RPM:-30}
+      # Explicit local-service allowlist; remote network remains disabled.
+      SG_NETWORK_MODE: hybrid
+      SG_LOCAL_NETWORK_ALLOWLIST: backend,gateway
+      SG_ENABLE_REMOTE_NETWORK: "0"
     depends_on:
       backend:
         condition: service_healthy

@@ -22,11 +22,12 @@ async function apiRequest<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 const TelemetryDashboard: React.FC = () => {
-  const [metrics, setMetrics] = useState<Record<string, any>>({});
+  const [metrics, setMetrics] = useState<Record<string, any> | null>(null);
   const [agents, setAgents] = useState<any[]>([]);
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
+  const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -36,12 +37,20 @@ const TelemetryDashboard: React.FC = () => {
         apiRequest<{ items: any[] }>('/telemetry/agents'),
         apiRequest<{ items: any[] }>('/telemetry/judge/tasks'),
       ]);
+      if (!Array.isArray(a.items) || !Array.isArray(t.items)) {
+        throw new Error('Telemetry response shape is invalid');
+      }
       setMetrics(m);
       setAgents(a.items);
       setTasks(t.items);
       setLastRefresh(new Date());
-    } catch {
-      // Keep stale data
+      setLoadError(null);
+    } catch (err) {
+      setMetrics(null);
+      setAgents([]);
+      setTasks([]);
+      setLastRefresh(null);
+      setLoadError(err instanceof Error ? err.message : 'Telemetry unavailable');
     } finally {
       setLoading(false);
     }
@@ -72,7 +81,7 @@ const TelemetryDashboard: React.FC = () => {
         </div>
         <div className="flex items-center gap-3">
           <span className="text-xs text-gray-400">
-            Auto-refresh: 15s · Last: {lastRefresh.toLocaleTimeString()}
+            Auto-refresh: 15s · Last: {lastRefresh ? lastRefresh.toLocaleTimeString() : 'Not available'}
           </span>
           <button
             onClick={loadData}
@@ -85,13 +94,19 @@ const TelemetryDashboard: React.FC = () => {
         </div>
       </div>
 
+      {loadError && (
+        <div role="alert" className="mb-6 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800">
+          Telemetry unavailable: {loadError}. Displayed metrics were cleared; no zero or stale values are substituted.
+        </div>
+      )}
+
       {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {[
-          { label: 'Total AI Requests', value: metrics.ai_requests?.total || 0, color: 'bg-violet-50 text-violet-700' },
-          { label: 'AI Errors', value: metrics.ai_requests?.errors || 0, color: 'bg-red-50 text-red-700' },
-          { label: 'Registered Agents', value: metrics.agents?.total || 0, color: 'bg-blue-50 text-blue-700' },
-          { label: 'Event Bus Queue', value: metrics.event_bus?.queue_size || 0, color: 'bg-amber-50 text-amber-700' },
+          { label: 'Total AI Requests', value: metrics?.ai_requests?.total ?? 'Unavailable', color: 'bg-violet-50 text-violet-700' },
+          { label: 'AI Errors', value: metrics?.ai_requests?.errors ?? 'Unavailable', color: 'bg-red-50 text-red-700' },
+          { label: 'Registered Agents', value: metrics?.agents?.total ?? 'Unavailable', color: 'bg-blue-50 text-blue-700' },
+          { label: 'Event Bus Queue', value: metrics?.event_bus?.queue_size ?? 'Unavailable', color: 'bg-amber-50 text-amber-700' },
         ].map((card) => (
           <div key={card.label} className="bg-white border border-gray-200 rounded-xl p-4">
             <p className="text-2xl font-bold text-gray-900">{card.value}</p>
@@ -109,7 +124,7 @@ const TelemetryDashboard: React.FC = () => {
             </h2>
           </div>
           {agents.length === 0 ? (
-            <p className="text-center py-8 text-gray-400 text-sm">No agents registered</p>
+            <p className="text-center py-8 text-gray-400 text-sm">{loadError ? 'Agent data unavailable' : 'No agents registered'}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -150,7 +165,7 @@ const TelemetryDashboard: React.FC = () => {
             </h2>
           </div>
           {tasks.length === 0 ? (
-            <p className="text-center py-8 text-gray-400 text-sm">No tasks in queue</p>
+            <p className="text-center py-8 text-gray-400 text-sm">{loadError ? 'Task data unavailable' : 'No tasks in queue'}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -185,7 +200,7 @@ const TelemetryDashboard: React.FC = () => {
       </div>
 
       {/* Provider metrics */}
-      {metrics.by_provider && Object.keys(metrics.by_provider).length > 0 && (
+      {metrics?.by_provider && Object.keys(metrics.by_provider).length > 0 && (
         <div className="bg-white border border-gray-200 rounded-xl p-5">
           <h2 className="text-base font-semibold text-gray-900 mb-4">Provider Performance</h2>
           <div className="overflow-x-auto">

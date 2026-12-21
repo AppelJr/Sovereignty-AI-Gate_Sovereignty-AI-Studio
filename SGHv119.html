@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#03060f">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data:; connect-src 'self' http://localhost http://localhost:* http://127.0.0.1 http://127.0.0.1:*; img-src 'self' data: blob:; media-src 'self' blob: data:; frame-src 'self' blob: data:; worker-src 'self' blob:;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data:; connect-src 'self' http://localhost http://localhost:* http://127.0.0.1 http://127.0.0.1:* https://localhost https://localhost:* https://127.0.0.1 https://127.0.0.1:*; img-src 'self' data: blob:; media-src 'self' blob: data:; frame-src 'self' blob: data:; worker-src 'self' blob:;">
 <title>SUPERGROK 4.2 — Enterprise</title>
 <style>
 :root{
@@ -36,7 +36,32 @@ button,[role=button]{min-height:44px;cursor:pointer;-webkit-tap-highlight-color:
 .bt-msg{font-family:var(--mono);font-size:10px;color:var(--acid);text-align:right;margin-top:5px;min-height:16px;letter-spacing:.5px}
 .bt-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:380px}.bt-chip{font-family:var(--mono);font-size:7px;color:var(--t3);border:1px solid var(--wire);border-radius:2px;padding:2px 7px;background:var(--bg1)}
 #roleScreen.active,#authScreen.active,#dashScreen.active{display:flex;flex-direction:column}
-/* remaining UI styles retained below (trimmed for brevity in this patch) */
+/* System D owner console */
+#systemDScreen{display:none;position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(18px + var(--sat)) calc(16px + var(--sal)) calc(24px + var(--sab));background:var(--bg)}
+#systemDScreen.active{display:flex;flex-direction:column;gap:16px}
+.sd-header,.sd-panel{background:var(--bg1);border:1px solid var(--wire);border-radius:var(--r2);padding:16px}
+.sd-header h1{font-size:clamp(22px,5vw,32px);color:var(--acid);letter-spacing:-.5px}
+.sd-header p,.sd-muted{color:var(--t2);font-size:12px}
+.sd-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sd-button{border:1px solid var(--wire2);border-radius:8px;background:var(--bg3);color:var(--t0);padding:9px 14px;font:600 12px var(--body)}
+.sd-button.primary{background:#063d37;border-color:var(--acid);color:var(--acid)}
+.sd-button:disabled{opacity:.45;cursor:not-allowed}
+.sd-status{font:11px var(--mono);color:var(--sun);padding:8px 0;overflow-wrap:anywhere}
+.sd-login{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px}
+.sd-login label{display:flex;flex-direction:column;gap:5px;color:var(--t1);font-size:11px}
+.sd-login input{min-height:44px;border:1px solid var(--wire2);border-radius:7px;background:var(--bg);color:var(--t0);padding:10px;font:13px var(--mono)}
+.sd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px}
+.sd-panel h2{font:700 12px var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--acid);margin-bottom:10px}
+.sd-table-wrap{overflow-x:auto}
+.sd-table{width:100%;border-collapse:collapse;font:11px var(--mono);min-width:480px}
+.sd-table th,.sd-table td{text-align:left;padding:8px 7px;border-bottom:1px solid var(--wire);white-space:nowrap}
+.sd-table th{color:var(--t2);font-weight:600}
+.sd-table td{color:var(--t1)}
+.sd-empty{color:var(--sun);font:11px var(--mono);padding:10px 0}
+.sd-error{border:1px solid var(--pulse);background:#3a1020;color:#ffb4c4;padding:10px;border-radius:8px;font:11px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.sd-pill{display:inline-block;border:1px solid var(--wire2);border-radius:999px;padding:3px 8px;color:var(--volt);font:10px var(--mono)}
+@media(max-width:560px){.sd-header,.sd-panel{padding:12px}.sd-grid{grid-template-columns:1fr}.sd-table{font-size:10px}}
+
 </style>
 </head>
 <body>
@@ -51,29 +76,71 @@ button,[role=button]{min-height:44px;cursor:pointer;-webkit-tap-highlight-color:
     <div class="bt-msg" id="btMsg">STANDBY&hellip;</div>
   </div>
 </div>
+<main id="systemDScreen" class="screen" aria-label="System D ULPA owner dashboard">
+  <header class="sd-header">
+    <h1>System D / ULPA</h1>
+    <p>Owner-scoped read-only control surface · PostgreSQL evidence · loopback bridge only</p>
+    <div id="sdModeStatus" class="sd-status" role="status">LOCAL MODE — network requests disabled</div>
+    <div class="sd-actions">
+      <button id="sdEnableBridge" class="sd-button primary" type="button">Enable loopback bridge for this session</button>
+      <button id="sdDisableBridge" class="sd-button" type="button" hidden>Return to offline mode</button>
+    </div>
+  </header>
+  <section id="sdLoginPanel" class="sd-panel" hidden>
+    <h2>Owner authentication</h2>
+    <p class="sd-muted">JWT is held in memory only. It is not written to localStorage or sessionStorage.</p>
+    <form id="sdLoginForm" class="sd-login">
+      <label>Owner username<input id="sdUsername" name="username" autocomplete="username" required></label>
+      <label>Password<input id="sdPassword" name="password" type="password" autocomplete="current-password" required></label>
+      <div class="sd-actions"><button class="sd-button primary" type="submit">Authenticate</button></div>
+    </form>
+  </section>
+  <section id="sdConsole" hidden>
+    <div class="sd-header">
+      <div class="sd-actions">
+        <span id="sdOverallStatus" class="sd-pill">NOT_CONNECTED</span>
+        <button id="sdRefresh" class="sd-button primary" type="button">Refresh evidence</button>
+        <button id="sdSignOut" class="sd-button" type="button">Sign out</button>
+      </div>
+      <p id="sdAsOf" class="sd-muted">No evidence loaded.</p>
+      <div id="sdError" class="sd-error" role="alert" hidden></div>
+    </div>
+    <div class="sd-grid">
+      <section class="sd-panel"><h2>Lane meters · SPEECH / TEXT / IMAGE / BUILD</h2><div id="sdMeters"></div></section>
+      <section class="sd-panel"><h2>Operations / retries</h2><div id="sdOperations"></div></section>
+      <section class="sd-panel"><h2>Owner authorization readiness</h2><div id="sdAuthorization"></div></section>
+      <section class="sd-panel"><h2>Alert outbox / containment</h2><div id="sdAlerts"></div></section>
+      <section class="sd-panel"><h2>SCAR event evidence</h2><div id="sdScar"></div></section>
+      <section class="sd-panel"><h2>Provider handoff / queue release</h2><div id="sdTransfers"></div></section>
+    </div>
+  </section>
+</main>
 <script>
 (function(){
   'use strict';
   const MODE_KEY = 'sgh_mode';
   const VALID_MODES = new Set(['local','offline','hybrid','online','stealth','ghost']);
   const LOCAL_MODES = new Set(['local','offline']);
+  let sessionModeOverride = null;
 
   function getMode(){
+    if (sessionModeOverride) return sessionModeOverride;
     try { return localStorage.getItem(MODE_KEY) || 'local'; } catch { return 'local'; }
   }
   function isLocalMode(){
     return LOCAL_MODES.has(getMode());
   }
-  function setMode(mode){
+  function setMode(mode, persist = true){
     if (!VALID_MODES.has(mode)) mode = 'local';
-    try { localStorage.setItem(MODE_KEY, mode); } catch {}
+    sessionModeOverride = mode;
+    if (persist) { try { localStorage.setItem(MODE_KEY, mode); } catch {} }
     document.dispatchEvent(new CustomEvent('sg:modeChanged', { detail: { mode } }));
     return mode;
   }
   function initMode(){
     const current = getMode();
-    if (!VALID_MODES.has(current)) setMode('local');
-    if (!localStorage.getItem(MODE_KEY)) setMode('local');
+    if (!VALID_MODES.has(current)) setMode('local', false);
+    try { if (!localStorage.getItem(MODE_KEY)) localStorage.setItem(MODE_KEY, 'local'); } catch {}
   }
 
   function stopTimers(root){
@@ -187,5 +254,6 @@ button,[role=button]{min-height:44px;cursor:pointer;-webkit-tap-highlight-color:
   };
 })();
 </script>
+<script src="./helpers/systemd-dashboard.js" defer></script>
 </body>
 </html>

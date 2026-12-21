@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     # AI Services
     openai_api_key: str
 
+    # Owner-only System D dashboard scope; intentionally unset by default.
+    sovereign_owner_username: str | None = None
+    sovereign_owner_identity: str | None = None
+
     # CORS
     cors_origins: List[str] = [
         "http://localhost:3000",
