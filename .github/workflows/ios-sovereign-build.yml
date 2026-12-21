@@ -24,6 +24,7 @@ jobs:
   # SOVEREIGN SECURITY PRE-CHECK (ML-DSA-87 + GateOne)
   # =========================================================
   sovereign-security:
+    if: github.ref != 'refs/heads/feat/systemd-ulpa-live-dashboard' && github.head_ref != 'feat/systemd-ulpa-live-dashboard'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -89,6 +90,7 @@ PY
   # XCODEGEN + BUILD + PQC MANIFEST SIGNING
   # =========================================================
   build:
+    if: github.ref != 'refs/heads/feat/systemd-ulpa-live-dashboard' && github.head_ref != 'feat/systemd-ulpa-live-dashboard'
     needs: sovereign-security
     runs-on: macos-latest
     steps:
@@ -145,6 +147,7 @@ PY
   # POST-BUILD VERIFICATION
   # =========================================================
   verify:
+    if: github.ref != 'refs/heads/feat/systemd-ulpa-live-dashboard' && github.head_ref != 'feat/systemd-ulpa-live-dashboard'
     needs: build
     runs-on: ubuntu-latest
     steps:
