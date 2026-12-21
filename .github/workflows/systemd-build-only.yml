@@ -1,0 +1,83 @@
+name: System D — build only
+
+on:
+  push:
+    branches:
+      - feat/systemd-ulpa-live-dashboard
+    paths:
+      - "SGHv119.html"
+      - "helpers/systemd-dashboard.js"
+      - "backend/app/api/v1/endpoints/system_d.py"
+      - "backend/app/api/v1/api.py"
+      - "backend/app/config.py"
+      - "docker-compose.yml"
+      - "docs/SYSTEM-D-ULPA-DASHBOARD.md"
+      - ".github/workflows/systemd-build-only.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "SGHv119.html"
+      - "helpers/systemd-dashboard.js"
+      - "backend/app/api/v1/endpoints/system_d.py"
+      - "backend/app/api/v1/api.py"
+      - "backend/app/config.py"
+      - "docker-compose.yml"
+      - "docs/SYSTEM-D-ULPA-DASHBOARD.md"
+      - ".github/workflows/systemd-build-only.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: systemd-build-only-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-only:
+    if: github.ref == 'refs/heads/feat/systemd-ulpa-live-dashboard' || github.head_ref == 'feat/systemd-ulpa-live-dashboard'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Compile backend modules (no tests)
+        run: |
+          python -m compileall -q \
+            backend/app/api/v1/endpoints/system_d.py \
+            backend/app/api/v1/api.py \
+            backend/app/config.py
+
+      - name: Parse dashboard JavaScript (no tests)
+        run: node --check helpers/systemd-dashboard.js
+
+      - name: Assemble source build bundle
+        run: |
+          set -Eeuo pipefail
+          mkdir -p build
+          tar -czf build/systemd-dashboard-source.tar.gz \
+            SGHv119.html \
+            helpers/systemd-dashboard.js \
+            backend/app/api/v1/endpoints/system_d.py \
+            backend/app/api/v1/api.py \
+            backend/app/config.py \
+            docker-compose.yml \
+            docs/SYSTEM-D-ULPA-DASHBOARD.md
+          sha256sum build/systemd-dashboard-source.tar.gz
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: systemd-dashboard-source-build
+          path: build/systemd-dashboard-source.tar.gz
+          if-no-files-found: error
+          retention-days: 30
