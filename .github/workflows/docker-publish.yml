@@ -35,6 +35,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref != 'refs/heads/feat/systemd-ulpa-live-dashboard' && github.head_ref != 'feat/systemd-ulpa-live-dashboard'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

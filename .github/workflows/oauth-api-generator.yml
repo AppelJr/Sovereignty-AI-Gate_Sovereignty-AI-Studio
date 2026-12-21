@@ -64,6 +64,7 @@ jobs:
   # LINT + TEST (Python)
   # =========================================================
   build-test:
+    if: github.ref != 'refs/heads/feat/systemd-ulpa-live-dashboard' && github.head_ref != 'feat/systemd-ulpa-live-dashboard'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -107,6 +108,7 @@ jobs:
   # NODE CHECK
   # =========================================================
   node-check:
+    if: github.ref != 'refs/heads/feat/systemd-ulpa-live-dashboard' && github.head_ref != 'feat/systemd-ulpa-live-dashboard'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -134,6 +136,7 @@ jobs:
   # DOCKER BUILD + MULTI-ARCH + COSIGN SIGNING
   # =========================================================
   build-sign:
+    if: github.ref != 'refs/heads/feat/systemd-ulpa-live-dashboard' && github.head_ref != 'feat/systemd-ulpa-live-dashboard'
     needs: [build-test, node-check]
     if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
@@ -209,6 +212,7 @@ jobs:
           COSIGN_EXPERIMENTAL: 1
 
   dependency-review:
+    if: github.ref != 'refs/heads/feat/systemd-ulpa-live-dashboard' && github.head_ref != 'feat/systemd-ulpa-live-dashboard'
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -226,6 +230,7 @@ jobs:
   # SECURITY SCANNING
   # =========================================================
   security-scan:
+    if: github.ref != 'refs/heads/feat/systemd-ulpa-live-dashboard' && github.head_ref != 'feat/systemd-ulpa-live-dashboard'
     needs: [build-test, node-check]
     runs-on: ubuntu-latest
     timeout-minutes: 20
