@@ -124,7 +124,7 @@ const TelemetryDashboard: React.FC = () => {
             </h2>
           </div>
           {agents.length === 0 ? (
-            <p className="text-center py-8 text-gray-400 text-sm">No agents registered</p>
+            <p className="text-center py-8 text-gray-400 text-sm">{loadError ? 'Agent data unavailable' : 'No agents registered'}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -165,7 +165,7 @@ const TelemetryDashboard: React.FC = () => {
             </h2>
           </div>
           {tasks.length === 0 ? (
-            <p className="text-center py-8 text-gray-400 text-sm">No tasks in queue</p>
+            <p className="text-center py-8 text-gray-400 text-sm">{loadError ? 'Task data unavailable' : 'No tasks in queue'}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
