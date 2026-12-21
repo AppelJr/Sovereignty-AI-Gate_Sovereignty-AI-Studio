@@ -41,7 +41,7 @@ const STATUS_COLORS: Record<string, string> = {
 const ProjectDashboard: React.FC<{ orgId?: number }> = ({ orgId: propOrgId }) => {
   const [orgId] = useState<number | null>(() => {
     if (Number.isSafeInteger(propOrgId) && (propOrgId as number) > 0) return propOrgId as number;
-    const match = window.location.pathname.match(/\\/organizations\\/(\\d+)/);
+    const match = window.location.pathname.match(/\/organizations\/(\d+)/);
     if (!match) return null;
     const parsed = Number.parseInt(match[1], 10);
     return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
