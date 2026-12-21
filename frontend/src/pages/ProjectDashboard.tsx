@@ -53,6 +53,12 @@ const ProjectDashboard: React.FC<{ orgId?: number }> = ({ orgId: propOrgId }) =>
   const [creating, setCreating] = useState(false);
 
   const loadProjects = useCallback(async () => {
+    if (orgId === null) {
+      setProjects([]);
+      setError('Organization context is missing or invalid. Project data is not requested.');
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const data = await apiRequest<{ items: OrgProject[] }>(`/org/${orgId}/projects`);
@@ -70,6 +76,10 @@ const ProjectDashboard: React.FC<{ orgId?: number }> = ({ orgId: propOrgId }) =>
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (orgId === null) {
+      setError('Organization context is missing or invalid. Project creation is disabled.');
+      return;
+    }
     setCreating(true);
     setError(null);
     try {
@@ -101,6 +111,7 @@ const ProjectDashboard: React.FC<{ orgId?: number }> = ({ orgId: propOrgId }) =>
           </div>
         </div>
         <button
+          disabled={orgId === null}
           onClick={() => setShowCreate(true)}
           className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
         >
