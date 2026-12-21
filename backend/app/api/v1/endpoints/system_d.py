@@ -190,33 +190,49 @@ def get_system_d_overview(
             _scalar(
                 db,
                 """
-                SELECT has_table_privilege(
-                  'ulpa_owner_verifier',
-                  'ulpa_lane.verified_owner_authorization',
-                  'INSERT'
-                )
+                SELECT
+                  has_table_privilege(
+                    'ulpa_owner_verifier',
+                    'ulpa_lane.verified_owner_authorization',
+                    'INSERT'
+                  )
+                  AND has_table_privilege(
+                    'ulpa_owner_verifier',
+                    'ulpa_lane.trusted_owner_key',
+                    'SELECT'
+                  )
                 """,
             )
         )
 
-    owner_admin_role_ready = bool(
+    owner_admin_role_exists = bool(
         _scalar(
             db,
-            """
-            SELECT EXISTS (
-              SELECT 1 FROM pg_roles
-               WHERE rolname = 'ulpa_owner_admin'
-            )
-            """,
+            "SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ulpa_owner_admin')",
         )
     )
+    owner_admin_role_ready = False
+    if owner_admin_role_exists:
+        owner_admin_role_ready = bool(
+            _scalar(
+                db,
+                """
+                SELECT
+                  has_table_privilege('ulpa_owner_admin', 'ulpa_lane.trusted_owner_key', 'INSERT')
+                  AND has_table_privilege('ulpa_owner_admin', 'ulpa_lane.trusted_owner_key', 'UPDATE')
+                """,
+            )
+        )
+
     key_pair_ready = key_summary["active_owner_key_pairs"] > 0
     authorization_status = (
-        "READY"
-        if key_pair_ready and verifier_insert_ready and owner_admin_role_ready
-        else "BLOCKED_OWNER_VERIFIER_NOT_PROVISIONED"
+        "BLOCKED_OWNER_VERIFIER_NOT_PROVISIONED"
         if not verifier_insert_ready
+        else "BLOCKED_OWNER_ADMIN_NOT_PROVISIONED"
+        if not owner_admin_role_ready
         else "BLOCKED_OWNER_KEYS_NOT_PROVISIONED"
+        if not key_pair_ready
+        else "READY"
     )
 
     return {
